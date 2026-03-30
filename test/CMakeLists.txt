@@ -13,28 +13,46 @@ set(TEST_NAMES
 )
 
 foreach(name IN LISTS TEST_NAMES)
-  ament_add_gtest(${name}
+  ament_add_gtest_executable(${name}
+    SKIP_LINKING_MAIN_LIBRARIES
     ${name}.cpp
+    test_main.cpp
   )
 
-  ament_target_dependencies(${name}
-    ${dependencies_pkgs}
-  )
+  if(TARGET ${name})
+    ament_target_dependencies(${name}
+      ${dependencies_pkgs}
+    )
 
-  target_link_libraries(${name}
-    mppic
-  )
+    target_link_libraries(${name}
+      mppic
+    )
 
-  if(${TEST_DEBUG_INFO})
-    target_compile_definitions(${name} PUBLIC -DTEST_DEBUG_INFO)
+    ament_add_gtest_test(${name}
+      TIMEOUT 30
+      APPEND_ENV "AMENT_PREFIX_PATH=${CMAKE_INSTALL_PREFIX}"
+      APPEND_LIBRARY_DIRS "${CMAKE_INSTALL_PREFIX}/lib"
+    )
+
+    if(${TEST_DEBUG_INFO})
+      target_compile_definitions(${name} PUBLIC -DTEST_DEBUG_INFO)
+    endif()
   endif()
-
 endforeach()
 
 # This is a special case requiring linking against the critics library
-ament_add_gtest(critics_tests critics_tests.cpp)
+ament_add_gtest_executable(critics_tests
+  SKIP_LINKING_MAIN_LIBRARIES
+  critics_tests.cpp
+  test_main.cpp
+)
 ament_target_dependencies(critics_tests ${dependencies_pkgs})
 target_link_libraries(critics_tests mppic critics)
+ament_add_gtest_test(critics_tests
+  TIMEOUT 30
+  APPEND_ENV "AMENT_PREFIX_PATH=${CMAKE_INSTALL_PREFIX}"
+  APPEND_LIBRARY_DIRS "${CMAKE_INSTALL_PREFIX}/lib"
+)
 if(${TEST_DEBUG_INFO})
   target_compile_definitions(critics_tests PUBLIC -DTEST_DEBUG_INFO)
 endif()

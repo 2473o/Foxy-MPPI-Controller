@@ -22,6 +22,17 @@
 namespace mppi
 {
 
+#if !MPPIC_HAS_NAV2_CONTROLLER_EXTENDED_API
+void MPPIController::configure(
+  const rclcpp_lifecycle::LifecycleNode::SharedPtr & parent,
+  std::string name, const std::shared_ptr<tf2_ros::Buffer> & tf,
+  const std::shared_ptr<nav2_costmap_2d::Costmap2DROS> & costmap_ros)
+{
+  configure(
+    rclcpp_lifecycle::LifecycleNode::WeakPtr(parent), std::move(name), tf, costmap_ros);
+}
+#endif
+
 void MPPIController::configure(
   const rclcpp_lifecycle::LifecycleNode::WeakPtr & parent,
   std::string name, const std::shared_ptr<tf2_ros::Buffer> tf,
@@ -75,6 +86,27 @@ void MPPIController::reset()
 }
 
 geometry_msgs::msg::TwistStamped MPPIController::computeVelocityCommands(
+  const geometry_msgs::msg::PoseStamped & robot_pose,
+  const geometry_msgs::msg::Twist & robot_speed,
+#if MPPIC_HAS_NAV2_CONTROLLER_EXTENDED_API
+  nav2_core::GoalChecker * goal_checker)
+#else
+  nav2_core::GoalChecker * goal_checker)
+#endif
+{
+  return computeVelocityCommandsImpl(robot_pose, robot_speed, goal_checker);
+}
+
+#if !MPPIC_HAS_NAV2_CONTROLLER_EXTENDED_API
+geometry_msgs::msg::TwistStamped MPPIController::computeVelocityCommands(
+  const geometry_msgs::msg::PoseStamped & robot_pose,
+  const geometry_msgs::msg::Twist & robot_speed)
+{
+  return computeVelocityCommandsImpl(robot_pose, robot_speed, nullptr);
+}
+#endif
+
+geometry_msgs::msg::TwistStamped MPPIController::computeVelocityCommandsImpl(
   const geometry_msgs::msg::PoseStamped & robot_pose,
   const geometry_msgs::msg::Twist & robot_speed,
   nav2_core::GoalChecker * goal_checker)

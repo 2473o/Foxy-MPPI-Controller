@@ -16,6 +16,51 @@
 #include "mppic/tools/utils.hpp"
 #include "nav2_costmap_2d/costmap_2d_ros.hpp"
 
+namespace
+{
+
+template<typename Iterator>
+Iterator firstAfterIntegratedDistance(Iterator begin, Iterator end, double distance)
+{
+  if (begin == end) {
+    return end;
+  }
+
+  double integrated_distance = 0.0;
+  auto previous = begin;
+  for (auto current = std::next(begin); current != end; ++current) {
+    integrated_distance += nav2_util::geometry_utils::euclidean_distance(*previous, *current);
+    if (integrated_distance > distance) {
+      return current;
+    }
+    previous = current;
+  }
+
+  return end;
+}
+
+template<typename Iterator, typename DistanceFn>
+Iterator minBy(Iterator begin, Iterator end, DistanceFn && distance_fn)
+{
+  if (begin == end) {
+    return end;
+  }
+
+  auto best = begin;
+  auto best_distance = distance_fn(*best);
+  for (auto current = std::next(begin); current != end; ++current) {
+    auto current_distance = distance_fn(*current);
+    if (current_distance < best_distance) {
+      best = current;
+      best_distance = current_distance;
+    }
+  }
+
+  return best;
+}
+
+}  // namespace
+
 namespace mppi
 {
 
@@ -45,11 +90,11 @@ PathRange PathHandler::getGlobalPlanConsideringBounds(
   auto end = global_plan_.poses.end();
 
   auto closest_pose_upper_bound =
-    nav2_util::geometry_utils::first_after_integrated_distance(
+    firstAfterIntegratedDistance(
     global_plan_.poses.begin(), global_plan_.poses.end(), max_robot_pose_search_dist_);
 
   // Find closest point to the robot
-  auto closest_point = nav2_util::geometry_utils::min_by(
+  auto closest_point = minBy(
     begin, closest_pose_upper_bound,
     [&global_pose](const geometry_msgs::msg::PoseStamped & ps) {
       return euclidean_distance(global_pose, ps);
@@ -67,7 +112,7 @@ PathRange PathHandler::getGlobalPlanConsideringBounds(
         global_plan_pose.pose.position.x, global_plan_pose.pose.position.y, mx, my);
     });
 
-  return {closest_point, last_point};
+  return std::make_pair(closest_point, last_point);
 }
 
 geometry_msgs::msg::PoseStamped PathHandler::transformToGlobalPlanFrame(

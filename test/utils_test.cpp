@@ -20,6 +20,7 @@
 #include "rclcpp/rclcpp.hpp"
 #include "mppic/tools/utils.hpp"
 #include "mppic/models/path.hpp"
+#include "utils/factory.hpp"
 
 // Tests noise generator object
 
@@ -39,10 +40,16 @@ class TestGoalChecker : public nav2_core::GoalChecker
 public:
   TestGoalChecker() {}
 
+#if __has_include("nav2_core/controller_exceptions.hpp")
   virtual void initialize(
     const rclcpp_lifecycle::LifecycleNode::WeakPtr & /*parent*/,
     const std::string & /*plugin_name*/,
     const std::shared_ptr<nav2_costmap_2d::Costmap2DROS>/*costmap_ros*/) {}
+#else
+  virtual void initialize(
+    const rclcpp_lifecycle::LifecycleNode::SharedPtr & /*parent*/,
+    const std::string & /*plugin_name*/) {}
+#endif
 
   virtual void reset() {}
 
@@ -129,7 +136,7 @@ TEST(UtilsTests, WithTolTests)
   pose.position.x = 10.0;
   pose.position.y = 1.0;
 
-  nav2_core::GoalChecker * goal_checker = new TestGoalChecker;
+  TestGoalChecker * goal_checker = new TestGoalChecker;
 
   // Test not in tolerance
   nav_msgs::msg::Path path;
@@ -266,10 +273,7 @@ TEST(UtilsTests, findPathCosts)
   {state, generated_trajectories, path, costs, model_dt, false, nullptr, nullptr,
     std::nullopt, std::nullopt};  /// Caution, keep references
 
-  auto costmap_ros = std::make_shared<nav2_costmap_2d::Costmap2DROS>(
-    "dummy_costmap", "", "dummy_costmap", true);
-  rclcpp_lifecycle::State lstate;
-  costmap_ros->on_configure(lstate);
+  auto costmap_ros = getDummyCostmapRos();
   auto * costmap = costmap_ros->getCostmap();
   // island in the middle of lethal cost to cross. Costmap defaults to size 5x5 @ 10cm resolution
   for (unsigned int i = 10; i <= 30; ++i) {  // 1m-3m

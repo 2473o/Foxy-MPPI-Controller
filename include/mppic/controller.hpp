@@ -28,6 +28,12 @@
 #include "nav2_core/goal_checker.hpp"
 #include "rclcpp/rclcpp.hpp"
 
+#if __has_include("nav2_core/controller_exceptions.hpp")
+#define MPPIC_HAS_NAV2_CONTROLLER_EXTENDED_API 1
+#else
+#define MPPIC_HAS_NAV2_CONTROLLER_EXTENDED_API 0
+#endif
+
 namespace mppi
 {
 
@@ -50,10 +56,22 @@ public:
     * @param tf TF buffer to use
     * @param costmap_ros Costmap2DROS object of environment
     */
+#if MPPIC_HAS_NAV2_CONTROLLER_EXTENDED_API
   void configure(
     const rclcpp_lifecycle::LifecycleNode::WeakPtr & parent,
     std::string name, const std::shared_ptr<tf2_ros::Buffer> tf,
     const std::shared_ptr<nav2_costmap_2d::Costmap2DROS> costmap_ros) override;
+#else
+  void configure(
+    const rclcpp_lifecycle::LifecycleNode::SharedPtr & parent,
+    std::string name, const std::shared_ptr<tf2_ros::Buffer> & tf,
+    const std::shared_ptr<nav2_costmap_2d::Costmap2DROS> & costmap_ros) override;
+
+  void configure(
+    const rclcpp_lifecycle::LifecycleNode::WeakPtr & parent,
+    std::string name, const std::shared_ptr<tf2_ros::Buffer> tf,
+    const std::shared_ptr<nav2_costmap_2d::Costmap2DROS> costmap_ros);
+#endif
 
   /**
     * @brief Cleanup resources
@@ -73,7 +91,11 @@ public:
   /**
     * @brief Reset the controller state between tasks
     */
+#if MPPIC_HAS_NAV2_CONTROLLER_EXTENDED_API
   void reset() override;
+#else
+  void reset();
+#endif
 
   /**
     * @brief Main method to compute velocities using the optimizer
@@ -81,10 +103,21 @@ public:
     * @param robot_speed Robot speed
     * @param goal_checker Pointer to the goal checker for awareness if completed task
     */
+#if MPPIC_HAS_NAV2_CONTROLLER_EXTENDED_API
   geometry_msgs::msg::TwistStamped computeVelocityCommands(
     const geometry_msgs::msg::PoseStamped & robot_pose,
     const geometry_msgs::msg::Twist & robot_speed,
     nav2_core::GoalChecker * goal_checker) override;
+#else
+  geometry_msgs::msg::TwistStamped computeVelocityCommands(
+    const geometry_msgs::msg::PoseStamped & robot_pose,
+    const geometry_msgs::msg::Twist & robot_speed) override;
+
+  geometry_msgs::msg::TwistStamped computeVelocityCommands(
+    const geometry_msgs::msg::PoseStamped & robot_pose,
+    const geometry_msgs::msg::Twist & robot_speed,
+    nav2_core::GoalChecker * goal_checker);
+#endif
 
   /**
     * @brief Set new reference path to track
@@ -97,9 +130,18 @@ public:
     * @param speed_limit Speed limit to use
     * @param percentage Bool if the speed limit is absolute or relative
     */
+#if MPPIC_HAS_NAV2_CONTROLLER_EXTENDED_API
   void setSpeedLimit(const double & speed_limit, const bool & percentage) override;
+#else
+  void setSpeedLimit(const double & speed_limit, const bool & percentage);
+#endif
 
 protected:
+  geometry_msgs::msg::TwistStamped computeVelocityCommandsImpl(
+    const geometry_msgs::msg::PoseStamped & robot_pose,
+    const geometry_msgs::msg::Twist & robot_speed,
+    nav2_core::GoalChecker * goal_checker);
+
   /**
     * @brief Visualize trajectories
     * @param transformed_plan Transformed input plan

@@ -43,6 +43,7 @@ TEST(ControllerStateTransitionTest, ControllerNotFail)
   rclcpp::NodeOptions options;
   std::vector<rclcpp::Parameter> params;
   setUpControllerParams(visualize, params);
+  params.emplace_back(rclcpp::Parameter("dummy.model_dt", 0.1));
   options.parameter_overrides(params);
 
   auto node = getDummyNode(options);

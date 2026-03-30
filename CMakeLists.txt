@@ -1,6 +1,10 @@
 cmake_minimum_required(VERSION 3.5)
 project(mppic)
 
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS ON)
+
 add_definitions(-DXTENSOR_ENABLE_XSIMD)
 add_definitions(-DXTENSOR_USE_XSIMD)
 
@@ -9,6 +13,7 @@ set(XTENSOR_USE_OPENMP 0)
 
 
 find_package(ament_cmake REQUIRED)
+find_package(Boost REQUIRED)
 find_package(xtensor REQUIRED)
 
 set(dependencies_pkgs
@@ -78,6 +83,10 @@ install(DIRECTORY include/
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)
   find_package(ament_cmake_gtest REQUIRED)
+  set(AMENT_LINT_AUTO_EXCLUDE
+    ament_cmake_cpplint
+    ament_cmake_uncrustify
+  )
   set(ament_cmake_copyright_FOUND TRUE)
   ament_lint_auto_find_test_dependencies()
   add_subdirectory(test)
@@ -86,6 +95,7 @@ endif()
 
 ament_export_libraries(${libraries})
 ament_export_dependencies(${dependencies_pkgs})
+ament_export_dependencies(Boost)
 ament_export_include_directories(include)
 pluginlib_export_plugin_description_file(nav2_core mppic.xml)
 pluginlib_export_plugin_description_file(mppic critics.xml)

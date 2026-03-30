@@ -31,6 +31,16 @@ RosLockGuard g_rclcpp;
 
 using namespace mppi;  // NOLINT
 
+void spinSome(
+  const rclcpp_lifecycle::LifecycleNode::SharedPtr & node,
+  const size_t iterations = 10)
+{
+  for (size_t i = 0; i != iterations; i++) {
+    rclcpp::spin_some(node->get_node_base_interface());
+    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+  }
+}
+
 TEST(TrajectoryVisualizerTests, StateTransition)
 {
   auto node = std::make_shared<rclcpp_lifecycle::LifecycleNode>("my_node");
@@ -54,14 +64,14 @@ TEST(TrajectoryVisualizerTests, VisPathRepub)
 
   auto my_sub = node->create_subscription<nav_msgs::msg::Path>(
     "transformed_global_plan", 10,
-    [&](const nav_msgs::msg::Path msg) {recieved_path = msg;});
+    [&](const nav_msgs::msg::Path::SharedPtr msg) {recieved_path = *msg;});
 
   TrajectoryVisualizer vis;
   vis.on_configure(node, "my_name", "map", parameters_handler.get());
   vis.on_activate();
   vis.visualize(pub_path);
 
-  rclcpp::spin_some(node->get_node_base_interface());
+  spinSome(node);
   EXPECT_EQ(recieved_path.poses.size(), 5u);
   EXPECT_EQ(recieved_path.header.frame_id, "fake_frame");
 }
@@ -74,7 +84,7 @@ TEST(TrajectoryVisualizerTests, VisOptimalTrajectory)
   visualization_msgs::msg::MarkerArray recieved_msg;
   auto my_sub = node->create_subscription<visualization_msgs::msg::MarkerArray>(
     "/trajectories", 10,
-    [&](const visualization_msgs::msg::MarkerArray msg) {recieved_msg = msg;});
+    [&](const visualization_msgs::msg::MarkerArray::SharedPtr msg) {recieved_msg = *msg;});
 
   // optimal_trajectory empty, should fail to publish
   xt::xtensor<float, 2> optimal_trajectory;
@@ -83,9 +93,10 @@ TEST(TrajectoryVisualizerTests, VisOptimalTrajectory)
   vis.on_activate();
   vis.add(optimal_trajectory);
   nav_msgs::msg::Path bogus_path;
+  spinSome(node);
   vis.visualize(bogus_path);
 
-  rclcpp::spin_some(node->get_node_base_interface());
+  spinSome(node);
   EXPECT_EQ(recieved_msg.markers.size(), 0u);
 
   // Now populated with content, should publish
@@ -93,10 +104,11 @@ TEST(TrajectoryVisualizerTests, VisOptimalTrajectory)
   vis.add(optimal_trajectory);
   vis.visualize(bogus_path);
 
-  rclcpp::spin_some(node->get_node_base_interface());
+  spinSome(node);
 
   // Should have 20 trajectory points in the map frame
   EXPECT_EQ(recieved_msg.markers.size(), 20u);
+  ASSERT_EQ(recieved_msg.markers.size(), 20u);
   EXPECT_EQ(recieved_msg.markers[0].header.frame_id, "fkmap");
 
   // Check IDs are properly populated
@@ -135,7 +147,7 @@ TEST(TrajectoryVisualizerTests, VisCandidateTrajectories)
   visualization_msgs::msg::MarkerArray recieved_msg;
   auto my_sub = node->create_subscription<visualization_msgs::msg::MarkerArray>(
     "/trajectories", 10,
-    [&](const visualization_msgs::msg::MarkerArray msg) {recieved_msg = msg;});
+    [&](const visualization_msgs::msg::MarkerArray::SharedPtr msg) {recieved_msg = *msg;});
 
   models::Trajectories candidate_trajectories;
   candidate_trajectories.x = xt::ones<float>({200, 12});
@@ -147,9 +159,9 @@ TEST(TrajectoryVisualizerTests, VisCandidateTrajectories)
   vis.on_activate();
   vis.add(candidate_trajectories);
   nav_msgs::msg::Path bogus_path;
+  spinSome(node);
   vis.visualize(bogus_path);
 
-  rclcpp::spin_some(node->get_node_base_interface());
-  // 40 * 4, for 5 trajectory steps + 3 point steps
+  spinSome(node);
   EXPECT_EQ(recieved_msg.markers.size(), 160u);
 }

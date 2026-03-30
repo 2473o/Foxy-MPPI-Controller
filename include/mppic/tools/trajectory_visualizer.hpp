@@ -22,7 +22,14 @@
 #include "nav_msgs/msg/path.hpp"
 #include "rclcpp/rclcpp.hpp"
 #include "rclcpp_lifecycle/lifecycle_node.hpp"
+
+#if __has_include("tf2_geometry_msgs/tf2_geometry_msgs.hpp")
 #include "tf2_geometry_msgs/tf2_geometry_msgs.hpp"
+#elif __has_include("tf2_geometry_msgs/tf2_geometry_msgs.h")
+#include "tf2_geometry_msgs/tf2_geometry_msgs.h"
+#else
+#error tf2_geometry_msgs header not found
+#endif
 
 #include "mppic/tools/parameters_handler.hpp"
 #include "mppic/tools/utils.hpp"

@@ -18,6 +18,7 @@
 #include "gtest/gtest.h"
 #include "rclcpp/rclcpp.hpp"
 #include "mppic/critic_manager.hpp"
+#include "utils/factory.hpp"
 
 // Tests critic manager
 
@@ -87,11 +88,8 @@ public:
 TEST(CriticManagerTests, BasicCriticOperations)
 {
   auto node = std::make_shared<rclcpp_lifecycle::LifecycleNode>("my_node");
-  auto costmap_ros = std::make_shared<nav2_costmap_2d::Costmap2DROS>(
-    "dummy_costmap", "", "dummy_costmap", true);
+  auto costmap_ros = getDummyCostmapRos();
   ParametersHandler param_handler(node);
-  rclcpp_lifecycle::State lstate;
-  costmap_ros->on_configure(lstate);
 
   // Configuration should get parameters and initialize critic functions
   CriticManagerWrapper critic_manager;
@@ -125,11 +123,8 @@ TEST(CriticManagerTests, CriticLoadingTest)
   node->declare_parameter(
     "critic_manager.critics",
     rclcpp::ParameterValue(std::vector<std::string>{"ConstraintCritic", "PreferForwardCritic"}));
-  auto costmap_ros = std::make_shared<nav2_costmap_2d::Costmap2DROS>(
-    "dummy_costmap", "", "dummy_costmap", true);
+  auto costmap_ros = getDummyCostmapRos();
   ParametersHandler param_handler(node);
-  rclcpp_lifecycle::State state;
-  costmap_ros->on_configure(state);
 
   // This should grab the critics parameter and load the 2 requested plugins
   CriticManagerWrapperEnum critic_manager;

@@ -43,6 +43,18 @@ auto setHeader(auto && msg, auto node, std::string frame)
   msg.header.stamp = time;
 }
 
+void cleanupCostmapRos(nav2_costmap_2d::Costmap2DROS * costmap_ros)
+{
+  if (costmap_ros == nullptr) {
+    return;
+  }
+
+  rclcpp_lifecycle::State state;
+  costmap_ros->on_cleanup(state);
+  costmap_ros->on_shutdown(state);
+  delete costmap_ros;
+}
+
 }  // namespace detail
 
 
@@ -57,11 +69,13 @@ void setUpOptimizerParams(
   std::vector<rclcpp::Parameter> & params_, std::string node_name = std::string("dummy"))
 {
   constexpr double dummy_freq = 10.0;
+  constexpr double dummy_model_dt = 1.0 / dummy_freq;
   params_.emplace_back(rclcpp::Parameter(node_name + ".iteration_count", s.iteration_count));
   params_.emplace_back(rclcpp::Parameter(node_name + ".batch_size", s.batch_size));
   params_.emplace_back(rclcpp::Parameter(node_name + ".time_steps", s.time_steps));
   params_.emplace_back(rclcpp::Parameter(node_name + ".lookahead_dist", s.lookahead_distance));
   params_.emplace_back(rclcpp::Parameter(node_name + ".motion_model", s.motion_model));
+  params_.emplace_back(rclcpp::Parameter(node_name + ".model_dt", dummy_model_dt));
   params_.emplace_back(rclcpp::Parameter(node_name + ".critics", critics));
   params_.emplace_back(rclcpp::Parameter("controller_frequency", dummy_freq));
 }
@@ -98,7 +112,9 @@ geometry_msgs::msg::Point getDummyPoint(double x, double y)
 
 std::shared_ptr<nav2_costmap_2d::Costmap2DROS> getDummyCostmapRos()
 {
-  auto costmap_ros = std::make_shared<nav2_costmap_2d::Costmap2DROS>("cost_map_node");
+  auto costmap_ros = std::shared_ptr<nav2_costmap_2d::Costmap2DROS>(
+    new nav2_costmap_2d::Costmap2DROS("cost_map_node"),
+    detail::cleanupCostmapRos);
   costmap_ros->on_configure(rclcpp_lifecycle::State{});
   return costmap_ros;
 }

@@ -90,7 +90,7 @@ TEST_P(OptimizerSuite, OptimizerTest) {
   EXPECT_NO_THROW(optimizer->evalControl(pose, velocity, path, dummy_goal_checker));
 }
 
-INSTANTIATE_TEST_SUITE_P(
+INSTANTIATE_TEST_CASE_P(
   OptimizerTests,
   OptimizerSuite,
   ::testing::Values(

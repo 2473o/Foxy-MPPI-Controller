@@ -19,18 +19,43 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
+#include <cmath>
 #include <xtensor/xmath.hpp>
 #include <xtensor/xrandom.hpp>
 #include <xtensor/xnoalias.hpp>
 
+#if __has_include("nav2_core/controller_exceptions.hpp")
 #include "nav2_core/controller_exceptions.hpp"
+#define MPPIC_HAS_NAV2_CONTROLLER_EXCEPTIONS 1
+#else
+#define MPPIC_HAS_NAV2_CONTROLLER_EXCEPTIONS 0
+#endif
+
+#if __has_include("nav2_costmap_2d/costmap_filters/filter_values.hpp")
 #include "nav2_costmap_2d/costmap_filters/filter_values.hpp"
+#define MPPIC_HAS_NAV2_COSTMAP_FILTER_VALUES 1
+static_assert(
+  nav2_costmap_2d::NO_SPEED_LIMIT == 0.0,
+  "mppic assumes nav2_costmap_2d::NO_SPEED_LIMIT is 0.0");
+#else
+#define MPPIC_HAS_NAV2_COSTMAP_FILTER_VALUES 0
+#endif
 
 namespace mppi
 {
 
 using namespace xt::placeholders;  // NOLINT
 using xt::evaluation_strategy::immediate;
+
+namespace
+{
+
+inline bool hasNoSpeedLimit(double speed_limit)
+{
+  return std::abs(speed_limit) < 1e-6;
+}
+
+}  // namespace
 
 void Optimizer::initialize(
   rclcpp_lifecycle::LifecycleNode::WeakPtr parent, const std::string & name,
@@ -417,7 +442,11 @@ void Optimizer::setMotionModel(const std::string & model)
 void Optimizer::setSpeedLimit(double speed_limit, bool percentage)
 {
   auto & s = settings_;
+#if MPPIC_HAS_NAV2_COSTMAP_FILTER_VALUES
   if (speed_limit == nav2_costmap_2d::NO_SPEED_LIMIT) {
+#else
+  if (hasNoSpeedLimit(speed_limit)) {
+#endif
     s.constraints.vx_max = s.base_constraints.vx_max;
     s.constraints.vx_min = s.base_constraints.vx_min;
     s.constraints.vy = s.base_constraints.vy;

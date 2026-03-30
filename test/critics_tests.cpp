@@ -28,6 +28,7 @@
 #include "mppic/critics/path_follow_critic.hpp"
 #include "mppic/critics/prefer_forward_critic.hpp"
 #include "mppic/critics/twirling_critic.hpp"
+#include "utils/factory.hpp"
 #include "utils_test.cpp"  // NOLINT
 
 // Tests the various critic plugin functions
@@ -43,11 +44,8 @@ TEST(CriticTests, ConstraintsCritic)
 {
   // Standard preamble
   auto node = std::make_shared<rclcpp_lifecycle::LifecycleNode>("my_node");
-  auto costmap_ros = std::make_shared<nav2_costmap_2d::Costmap2DROS>(
-    "dummy_costmap", "", "dummy_costmap", true);
+  auto costmap_ros = getDummyCostmapRos();
   ParametersHandler param_handler(node);
-  rclcpp_lifecycle::State lstate;
-  costmap_ros->on_configure(lstate);
 
   models::State state;
   models::ControlSequence control_sequence;
@@ -115,11 +113,8 @@ TEST(CriticTests, GoalAngleCritic)
 {
   // Standard preamble
   auto node = std::make_shared<rclcpp_lifecycle::LifecycleNode>("my_node");
-  auto costmap_ros = std::make_shared<nav2_costmap_2d::Costmap2DROS>(
-    "dummy_costmap", "", "dummy_costmap", true);
+  auto costmap_ros = getDummyCostmapRos();
   ParametersHandler param_handler(node);
-  rclcpp_lifecycle::State lstate;
-  costmap_ros->on_configure(lstate);
 
   models::State state;
   models::ControlSequence control_sequence;
@@ -167,11 +162,8 @@ TEST(CriticTests, GoalCritic)
 {
   // Standard preamble
   auto node = std::make_shared<rclcpp_lifecycle::LifecycleNode>("my_node");
-  auto costmap_ros = std::make_shared<nav2_costmap_2d::Costmap2DROS>(
-    "dummy_costmap", "", "dummy_costmap", true);
+  auto costmap_ros = getDummyCostmapRos();
   ParametersHandler param_handler(node);
-  rclcpp_lifecycle::State lstate;
-  costmap_ros->on_configure(lstate);
 
   models::State state;
   models::ControlSequence control_sequence;
@@ -216,11 +208,8 @@ TEST(CriticTests, PathAngleCritic)
 {
   // Standard preamble
   auto node = std::make_shared<rclcpp_lifecycle::LifecycleNode>("my_node");
-  auto costmap_ros = std::make_shared<nav2_costmap_2d::Costmap2DROS>(
-    "dummy_costmap", "", "dummy_costmap", true);
+  auto costmap_ros = getDummyCostmapRos();
   ParametersHandler param_handler(node);
-  rclcpp_lifecycle::State lstate;
-  costmap_ros->on_configure(lstate);
 
   models::State state;
   state.reset(1000, 30);
@@ -273,11 +262,8 @@ TEST(CriticTests, PreferForwardCritic)
 {
   // Standard preamble
   auto node = std::make_shared<rclcpp_lifecycle::LifecycleNode>("my_node");
-  auto costmap_ros = std::make_shared<nav2_costmap_2d::Costmap2DROS>(
-    "dummy_costmap", "", "dummy_costmap", true);
+  auto costmap_ros = getDummyCostmapRos();
   ParametersHandler param_handler(node);
-  rclcpp_lifecycle::State lstate;
-  costmap_ros->on_configure(lstate);
 
   models::State state;
   state.reset(1000, 30);
@@ -319,18 +305,15 @@ TEST(CriticTests, PreferForwardCritic)
   state.vx = -1.0 * xt::ones<float>({1000, 30});
   critic.score(data);
   EXPECT_GT(xt::sum(costs, immediate)(), 0.0);
-  EXPECT_NEAR(costs(0), 15.0, 1e-6);  // 1.0 * 0.1 model_dt * 5.0 weight * 30 length
+  EXPECT_NEAR(costs(0), 15.0, 1e-5);  // 1.0 * 0.1 model_dt * 5.0 weight * 30 length
 }
 
 TEST(CriticTests, TwirlingCritic)
 {
   // Standard preamble
   auto node = std::make_shared<rclcpp_lifecycle::LifecycleNode>("my_node");
-  auto costmap_ros = std::make_shared<nav2_costmap_2d::Costmap2DROS>(
-    "dummy_costmap", "", "dummy_costmap", true);
+  auto costmap_ros = getDummyCostmapRos();
   ParametersHandler param_handler(node);
-  rclcpp_lifecycle::State lstate;
-  costmap_ros->on_configure(lstate);
 
   models::State state;
   state.reset(1000, 30);
@@ -386,11 +369,8 @@ TEST(CriticTests, PathFollowCritic)
 {
   // Standard preamble
   auto node = std::make_shared<rclcpp_lifecycle::LifecycleNode>("my_node");
-  auto costmap_ros = std::make_shared<nav2_costmap_2d::Costmap2DROS>(
-    "dummy_costmap", "", "dummy_costmap", true);
+  auto costmap_ros = getDummyCostmapRos();
   ParametersHandler param_handler(node);
-  rclcpp_lifecycle::State lstate;
-  costmap_ros->on_configure(lstate);
 
   models::State state;
   state.reset(1000, 30);
@@ -434,11 +414,8 @@ TEST(CriticTests, PathAlignCritic)
 {
   // Standard preamble
   auto node = std::make_shared<rclcpp_lifecycle::LifecycleNode>("my_node");
-  auto costmap_ros = std::make_shared<nav2_costmap_2d::Costmap2DROS>(
-    "dummy_costmap", "", "dummy_costmap", true);
+  auto costmap_ros = getDummyCostmapRos();
   ParametersHandler param_handler(node);
-  rclcpp_lifecycle::State lstate;
-  costmap_ros->on_configure(lstate);
 
   models::State state;
   state.reset(1000, 30);

@@ -13,7 +13,54 @@
 // limitations under the License.
 
 #include <cmath>
+#include <type_traits>
+#include <utility>
 #include "mppic/critics/obstacles_critic.hpp"
+
+namespace
+{
+
+template<typename InflationLayerT, typename = void>
+struct HasInflationLayerAccessors : std::false_type
+{
+};
+
+template<typename InflationLayerT>
+struct HasInflationLayerAccessors<InflationLayerT, std::void_t<
+    decltype(std::declval<InflationLayerT *>()->getCostScalingFactor()),
+    decltype(std::declval<InflationLayerT *>()->getInflationRadius())>> : std::true_type
+{
+};
+
+template<typename InflationLayerT>
+float getInflationScaleFactor(
+  const std::shared_ptr<InflationLayerT> & inflation_layer,
+  const std::shared_ptr<nav2_costmap_2d::Costmap2DROS> & costmap)
+{
+  if constexpr (HasInflationLayerAccessors<InflationLayerT>::value) {
+    return static_cast<float>(inflation_layer->getCostScalingFactor());
+  }
+
+  double value = 0.0;
+  const auto parameter_name = inflation_layer->getName() + ".cost_scaling_factor";
+  return costmap->get_parameter(parameter_name, value) ? static_cast<float>(value) : 0.0f;
+}
+
+template<typename InflationLayerT>
+float getInflationRadius(
+  const std::shared_ptr<InflationLayerT> & inflation_layer,
+  const std::shared_ptr<nav2_costmap_2d::Costmap2DROS> & costmap)
+{
+  if constexpr (HasInflationLayerAccessors<InflationLayerT>::value) {
+    return static_cast<float>(inflation_layer->getInflationRadius());
+  }
+
+  double value = 0.0;
+  const auto parameter_name = inflation_layer->getName() + ".inflation_radius";
+  return costmap->get_parameter(parameter_name, value) ? static_cast<float>(value) : 0.0f;
+}
+
+}  // namespace
 
 namespace mppi::critics
 {
@@ -58,8 +105,8 @@ double ObstaclesCritic::findCircumscribedCost(
     const double circum_radius = costmap->getLayeredCostmap()->getCircumscribedRadius();
     const double resolution = costmap->getCostmap()->getResolution();
     result = inflation_layer->computeCost(circum_radius / resolution);
-    inflation_scale_factor_ = static_cast<float>(inflation_layer->getCostScalingFactor());
-    inflation_radius_ = static_cast<float>(inflation_layer->getInflationRadius());
+    inflation_scale_factor_ = getInflationScaleFactor(inflation_layer, costmap);
+    inflation_radius_ = getInflationRadius(inflation_layer, costmap);
   }
 
   if (!inflation_layer_found) {

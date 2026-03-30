@@ -20,6 +20,8 @@
 #include <string>
 #include <limits>
 #include <memory>
+#include <type_traits>
+#include <utility>
 #include <vector>
 
 #include <xtensor/xarray.hpp>
@@ -30,12 +32,21 @@
 #include "angles/angles.h"
 
 #include "tf2/utils.h"
+
+#if __has_include("tf2_geometry_msgs/tf2_geometry_msgs.hpp")
 #include "tf2_geometry_msgs/tf2_geometry_msgs.hpp"
+#elif __has_include("tf2_geometry_msgs/tf2_geometry_msgs.h")
+#include "tf2_geometry_msgs/tf2_geometry_msgs.h"
+#else
+#error tf2_geometry_msgs header not found
+#endif
 
 #include "geometry_msgs/msg/twist_stamped.hpp"
 #include "nav_msgs/msg/path.hpp"
 #include "visualization_msgs/msg/marker_array.hpp"
 
+#include "nav2_costmap_2d/cost_values.hpp"
+#include "nav2_costmap_2d/costmap_2d_ros.hpp"
 #include "rclcpp/rclcpp.hpp"
 #include "rclcpp_lifecycle/lifecycle_node.hpp"
 
@@ -51,6 +62,24 @@
 namespace mppi::utils
 {
 using xt::evaluation_strategy::immediate;
+
+namespace detail
+{
+
+template<typename GoalCheckerT, typename = void>
+struct HasGetTolerances : std::false_type
+{
+};
+
+template<typename GoalCheckerT>
+struct HasGetTolerances<GoalCheckerT, std::void_t<
+    decltype(std::declval<GoalCheckerT *>()->getTolerances(
+        std::declval<geometry_msgs::msg::Pose &>(),
+        std::declval<geometry_msgs::msg::Twist &>()))>> : std::true_type
+{
+};
+
+}  // namespace detail
 
 /**
  * @brief Convert data into pose
@@ -197,29 +226,33 @@ inline models::Path toTensor(const nav_msgs::msg::Path & path)
  * @param path Path to retreive goal pose from
  * @return bool If robot is within goal checker tolerances to the goal
  */
+template<typename GoalCheckerT>
 inline bool withinPositionGoalTolerance(
-  nav2_core::GoalChecker * goal_checker,
+  GoalCheckerT * goal_checker,
   const geometry_msgs::msg::Pose & robot,
   const models::Path & path)
 {
-  const auto goal_idx = path.x.shape(0) - 1;
-  const auto goal_x = path.x(goal_idx);
-  const auto goal_y = path.y(goal_idx);
+  static_assert(std::is_base_of<nav2_core::GoalChecker, GoalCheckerT>::value);
 
   if (goal_checker) {
-    geometry_msgs::msg::Pose pose_tolerance;
-    geometry_msgs::msg::Twist velocity_tolerance;
-    goal_checker->getTolerances(pose_tolerance, velocity_tolerance);
+    if constexpr (detail::HasGetTolerances<GoalCheckerT>::value) {
+      const auto goal_idx = path.x.shape(0) - 1;
+      const auto goal_x = path.x(goal_idx);
+      const auto goal_y = path.y(goal_idx);
+      geometry_msgs::msg::Pose pose_tolerance;
+      geometry_msgs::msg::Twist velocity_tolerance;
+      goal_checker->getTolerances(pose_tolerance, velocity_tolerance);
 
-    const auto pose_tolerance_sq = pose_tolerance.position.x * pose_tolerance.position.x;
+      const auto pose_tolerance_sq = pose_tolerance.position.x * pose_tolerance.position.x;
 
-    auto dx = robot.position.x - goal_x;
-    auto dy = robot.position.y - goal_y;
+      auto dx = robot.position.x - goal_x;
+      auto dy = robot.position.y - goal_y;
 
-    auto dist_sq = dx * dx + dy * dy;
+      auto dist_sq = dx * dx + dy * dy;
 
-    if (dist_sq < pose_tolerance_sq) {
-      return true;
+      if (dist_sq < pose_tolerance_sq) {
+        return true;
+      }
     }
   }
 

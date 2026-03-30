@@ -18,6 +18,7 @@
 #include "gtest/gtest.h"
 #include "rclcpp/rclcpp.hpp"
 #include "mppic/tools/path_handler.hpp"
+#include "utils/factory.hpp"
 
 // Tests path handling
 
@@ -96,11 +97,8 @@ TEST(PathHandlerTests, TestBounds)
   PathHandlerWrapper handler;
   auto node = std::make_shared<rclcpp_lifecycle::LifecycleNode>("my_node");
   node->declare_parameter("dummy.max_robot_pose_search_dist", rclcpp::ParameterValue(99999.9));
-  auto costmap_ros = std::make_shared<nav2_costmap_2d::Costmap2DROS>(
-    "dummy_costmap", "", "dummy_costmap", true);
+  auto costmap_ros = getDummyCostmapRos();
   ParametersHandler param_handler(node);
-  rclcpp_lifecycle::State state;
-  costmap_ros->on_configure(state);
 
   // Test initialization and getting costmap basic metadata
   handler.initialize(node, "dummy", costmap_ros, costmap_ros->getTfBuffer(), &param_handler);
@@ -132,11 +130,8 @@ TEST(PathHandlerTests, TestTransforms)
   PathHandlerWrapper handler;
   auto node = std::make_shared<rclcpp_lifecycle::LifecycleNode>("my_node");
   node->declare_parameter("dummy.max_robot_pose_search_dist", rclcpp::ParameterValue(99999.9));
-  auto costmap_ros = std::make_shared<nav2_costmap_2d::Costmap2DROS>(
-    "dummy_costmap", "", "dummy_costmap", true);
+  auto costmap_ros = getDummyCostmapRos();
   ParametersHandler param_handler(node);
-  rclcpp_lifecycle::State state;
-  costmap_ros->on_configure(state);
 
   // Test basic transformations and path handling
   handler.initialize(node, "dummy", costmap_ros, costmap_ros->getTfBuffer(), &param_handler);
